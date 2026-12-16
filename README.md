@@ -13,7 +13,6 @@
 - Estimate the robot's pose (x, y, heading) in real time from the wheel encoders (differential-drive dead reckoning).
 - Control each wheel's speed with a closed-loop PI controller so the robot follows commanded speeds despite motor mismatch and battery sag.
 - Drive waypoint paths autonomously (square, triangle, circle) and run turn and turn-and-drive commands, both from code and from a phone over Bluetooth.
-- Measure the odometry error with experiments and reduce its systematic part with UMBmark calibration.
 
 ### Problem statement
 
@@ -54,7 +53,6 @@ flowchart LR
 | `src/MotionControls.c` | Blocking commands: turn, turn-and-drive, square, triangle, circle |
 | `src/BLE_UART.c`, `src/Process_BLE_UART_Data.c` | Bluetooth UART driver and the text command processor |
 | `src/EUSCI_A0_UART.c`, `src/GPIO.c`, `src/CortexM.c` | USB UART (printf), GPIO helpers, interrupt helpers |
-| `umbmark_analysis.py`, `umbmark_data_template.csv` | UMBmark analysis script and data format |
 
 ### Build and run
 
@@ -129,10 +127,6 @@ Waypoints are visited in order using the distance `rho` and the heading error `a
 
 Messages are not case-sensitive, and the sizes are constants at the top of `Process_BLE_UART_Data.c`.
 
-### Calibration (UMBmark)
-
-The robot drives a square clockwise and counter-clockwise (alternating, 5 runs each), the real end position is measured, and `umbmark_analysis.py` fits the wheel-diameter ratio and wheelbase errors that explain the end-point clusters. It prints new `WHEEL_DIAMETER_LEFT_MM`, `WHEEL_DIAMETER_RIGHT_MM` and `WHEEL_BASE_MM` values for the config header. The script was validated in a simulation with known injected errors before it was used on the robot.
-
 ---
 
 ## Interfaces and Peripherals Used
@@ -173,11 +167,10 @@ Port 9 is not used for anything else: the lab PMOD LED driver would take over P9
 |---|---|---|
 | TI-RSLK MAX chassis kit | 1 | Chassis, two DC motors, wheels (70 mm), tachometers, motor driver board, bump switches |
 | MSP432P401R LaunchPad | 1 | Microcontroller |
-| Adafruit Bluefruit LE UART Friend | 1 | Wireless command link (BLE) |
+| Adafruit BLE UART | 1 | Wireless command link (BLE) |
 | AA batteries | 6 | Motor and driver power (fresh cells for every calibration run) |
 | USB cable | 1 | Programming and printf output |
 | Tape measure, floor tape | | Ground truth for odometry experiments |
-| PC with Python | 1 | UMBmark analysis |
 
 ### Connection diagram
 
@@ -211,24 +204,12 @@ The system was built and verified bottom-up, and each layer was tested before th
 | Straight-line distance (floor, target 500 mm) | Check the distance scale and its repeatability | Before the 720 fix odometry read 535 mm for a real 267 mm (a factor of two). After it, 5 runs gave a mean of **528 mm, standard deviation 6 mm**, against about 533 mm measured with a ruler: roughly 1% error. |
 | 1 m square (turn-then-drive) | Check the navigator's turn, drive and arrive sequence | All four corners reached; odometry turns within about 0.3 degrees of ideal; tape measurements confirmed a closed square. |
 | Stall detection | Make sure a blocked robot is not left pushing | A run with dead encoders aborted after 3 s with "NO MOTION DETECTED". |
-| Triangle, circle, turn, turn-and-drive, Bluetooth commands | Check the new motion commands end to end | **TODO: fill in results from the hardware tests** (what was run, what happened, any problems). |
+| Triangle, circle, turn, turn-and-drive, Bluetooth commands | Check the new motion commands end to end |
 
 ### Software-side tests
 
 - **Calibration simulation:** the odometry and navigation logic were simulated with known wheel-diameter and wheelbase errors. The analysis script recovered the injected errors to within about 0.3%, and a single correction pass left only the navigator's own 10 mm stopping tolerance. The simulation also showed that the correction factors in Borenstein's UMBmark paper must be applied in the opposite order for this robot's coordinate frame.
 - **Path geometry and parsing:** the square, triangle and circle waypoint generators were checked on a PC with stand-in hardware functions, including a rotated and offset start pose and clockwise mirroring; the Bluetooth message parser was tested against 21 messages (valid commands, extra spaces, lower case, missing numbers, look-alike words).
-
-### UMBmark results
-
-| | Baseline | After calibration |
-|---|---|---|
-| Systematic error E_max,syst (mm) | **TODO** | **TODO** |
-| Mean end-point error (mm) | **TODO** | **TODO** |
-| Worst end-point error (mm) | **TODO** | **TODO** |
-| Wheel diameters (left / right, mm) | 70.0 / 70.0 | **TODO** |
-| Wheelbase (mm) | 140.0 | **TODO** |
-
-Procedure: 1 m square, 5 clockwise and 5 counter-clockwise runs alternating, fresh batteries, the same start mark every run.
 
 ### Known limitations
 
@@ -238,31 +219,12 @@ Procedure: 1 m square, 5 clockwise and 5 counter-clockwise runs alternating, fre
 
 ---
 
-## Project Demonstration (Video Links)
-
-| Video | What it shows | Link |
-|---|---|---|
-| Square run | The robot driving a 1 m square from a taped start mark, with the terminal output | **TODO: YouTube link** |
-| Bluetooth commands | `T`, `TNM`, `square`, `triangle` and `circle` sent from the phone app | **TODO: YouTube link** |
-| UMBmark run (optional) | One calibration run and the end-point measurement | **TODO: YouTube link** |
-
-**Inputs:** a bump-switch press or a Bluetooth text message. **Expected behavior:** the robot carries out the command and ends at the expected pose. **Outputs:** the pose printed on the USB terminal and a status reply over Bluetooth.
-
----
+## Project Demonstration (Video Link)
 
 ## Conclusion
 
-### What was accomplished
+### Accomplishments
 
 - A complete odometry and navigation stack on one MSP432P401R: interrupt-driven encoder capture, per-wheel PI speed control at 100 Hz, midpoint dead reckoning, and go-to-goal navigation.
 - Distance odometry within about 1% over a 0.5 m straight run, and a 1 m square driven and verified.
 - A command layer (turn, turn-and-drive, square, triangle, circle) reachable from code and from a phone over Bluetooth.
-- A UMBmark procedure with an analysis script, validated in simulation before use on the robot.
-
-### Challenges and lessons
-
-- **A wrong constant halved every distance.** Ticks per revolution was 720, not the 360 assumed. Lesson: measure physical constants and check them with a ground-truth run before building on them.
-- **Encoders read zero after a stale build.** Polling the pins directly, independent of the timer and interrupt, separated a wiring fault from a firmware fault in one test.
-- **A blocked robot kept pushing.** The speed loop pushed harder against a stall, so every run now has a no-motion check.
-- **A published formula did not match this robot's frame.** A simulation showed the UMBmark correction factors apply in the opposite order here, which would have doubled the error. Lesson: validate calibration math against a simulation with known errors before trusting it on hardware.
-- **Blocking code and wireless control do not mix.** Making the motion commands blocking kept them simple but means the robot cannot hear a stop command mid-move, which is the main limitation of the current design.
