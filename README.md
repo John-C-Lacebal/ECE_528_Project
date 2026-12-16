@@ -58,7 +58,7 @@ flowchart LR
 
 1. Open the project in Code Composer Studio 12.6 and build the `Debug` configuration.
 2. Flash the LaunchPad. Open a serial terminal on the XDS110 application UART at 115200 baud, 8N1, to see status output.
-3. Connect a phone to the Bluefruit module (for example with the Bluefruit Connect UART tab, with a line feed appended to each message) and send a command from the table in System Architecture.
+3. Connect a phone to the Bluefruit app and send a command from the table in System Architecture.
 
 ---
 
