@@ -223,7 +223,7 @@ The system was built and verified bottom-up, and each layer was tested before th
 
 This video demonstrates the robot turning and following the square, triangle, and circle waypoint paths. Commands were sent to the robot over the Bluefruit Connect app on another phone.
 
-[Link Text](https://youtube.com/shorts/rvkqN28_rNU)
+[Video Link](https://youtube.com/shorts/rvkqN28_rNU)
 
 ## Conclusion
 
