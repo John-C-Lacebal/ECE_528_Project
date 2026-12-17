@@ -351,6 +351,8 @@ int main(void) {
 
     Nav_Init();
 
+    Motion_Init(&Cycle_Count);
+
     Timer_A1_Interrupt_Init(Control_Task, TIMER_A1_100HZ_PERIOD);
 
     char BLE_UART_Buffer[BLE_UART_BUFFER_SIZE] = {0};
